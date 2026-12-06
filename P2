@@ -1,0 +1,23 @@
+prompt = """लेकिन तभी प्रोफेसर ने पूछ लिया...
+"मॉन्टी! बताओ, अभी क्या पढ़ाया?"
+भाई की नींद तो खुल गई...
+लेकिन दिमाग अभी भी सो रहा था!
+और इसने ऐसा जवाब दिया...
+कि पूरी क्लास हँसने लगी!"""
+
+# Rohit with animated, comical storytelling delivery
+description = "Rohit speaks in an animated, playful, and comedic storytelling tone with lively pitch shifts, energetic pacing, and an amused expression. The recording is very clear and close-sounding with no background noise. Pause dramatically after the professor's question. Slow down at 'दिमाग अभी भी सो रहा था!' and deliver the final line with comic surprise."
+
+prompt_input_ids = tokenizer(prompt, return_tensors="pt").to(device)
+description_input_ids = description_tokenizer(description, return_tensors="pt").to(device)
+
+generation = model.generate(
+    input_ids=description_input_ids.input_ids,
+    attention_mask=description_input_ids.attention_mask,
+    prompt_input_ids=prompt_input_ids.input_ids,
+    prompt_attention_mask=prompt_input_ids.attention_mask
+)
+
+audio_arr = generation.cpu().numpy().squeeze()
+sf.write("indic_tts_out_part3.wav", audio_arr, model.config.sampling_rate)
+Audio("indic_tts_out_part3.wav")
