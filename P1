@@ -1,0 +1,38 @@
+import torch
+from huggingface_hub import login
+from google.colab import userdata
+from parler_tts import ParlerTTSForConditionalGeneration
+from transformers import AutoTokenizer
+import soundfile as sf
+from IPython.display import Audio
+
+# Log in using your Colab secret
+login(token=userdata.get("HF_TOKEN"))
+
+device = "cuda:0" if torch.cuda.is_available() else "cpu"
+
+model = ParlerTTSForConditionalGeneration.from_pretrained("ai4bharat/indic-parler-tts").to(device)
+tokenizer = AutoTokenizer.from_pretrained("ai4bharat/indic-parler-tts")
+description_tokenizer = AutoTokenizer.from_pretrained(model.config.text_encoder._name_or_path)
+
+prompt = """कॉलेज में दो चीज़ें बहुत ज़रूरी हैं...
+पहली, अटेंडेंस!
+और दूसरी... क्लास में ज़िंदा दिखना!
+आज Monty ने सोचा था कि पूरी क्लास में ध्यान देगा...
+लेकिन प्रोफेसर की आवाज़ सुनते ही इसकी आँखें बंद होने लगीं!"""
+
+description = "Rohit speaks confidently, pauses after 'पहली, अटेंडेंस!', then uses a slightly sarcastic tone for the last line. The recording is very clear with no background noise."
+
+prompt_input_ids = tokenizer(prompt, return_tensors="pt").to(device)
+description_input_ids = description_tokenizer(description, return_tensors="pt").to(device)
+
+generation = model.generate(
+    input_ids=description_input_ids.input_ids,
+    attention_mask=description_input_ids.attention_mask,
+    prompt_input_ids=prompt_input_ids.input_ids,
+    prompt_attention_mask=prompt_input_ids.attention_mask
+)
+
+audio_arr = generation.cpu().numpy().squeeze()
+sf.write("indic_tts_out.wav", audio_arr, model.config.sampling_rate)
+Audio("indic_tts_out.wav")
